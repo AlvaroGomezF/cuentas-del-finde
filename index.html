@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuentas del finde</title>
+<meta name="claude:search" content="Página para repartir los gastos de una compra en grupo. Cada persona toca su nombre y ve un ticket con lo que le toca pagar y a qué corresponde cada parte. Tiene el aspecto de un ticket de supermercado, con un resumen de todos y un botón para copiar el reparto. Sirve como calculadora de gastos compartidos, al estilo de Tricount o Splitwise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: amistoso y claro, para mandar por WhatsApp
+   IDEA: el ticket de caja térmico del súper
+   PICTURE: el ticket personal de quien toca su nombre
+   COLOUR and TYPE: rojo del súper sobre blanco; Archivo y IBM Plex Mono
+   LAYOUT: nombres arriba, ticket grande, resumen de todos debajo */
+:root{color-scheme:light dark;--bg:light-dark(#e7231d,#2a0806);--paper:light-dark(#fffdf7,#1c1a17);--ink:light-dark(#1b1b1b,#f1ece2);--mute:light-dark(#6b665e,#a8a196);--red:light-dark(#e7231d,#ff6a5c);--line:light-dark(#d9d3c7,#3a3631);--chip:light-dark(#ffffff,#3a1310)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px) 48px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #ffd400;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+h1{color:#fff;font-weight:900;font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.sub{color:#ffe3df;margin:0 0 20px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid transparent;background:var(--chip);color:var(--ink);font-weight:700;font-size:15px}
+.chip[aria-pressed=true]{background:#1b1b1b;color:#fff;border-color:#fff}
+</style>
+<h1>¿Cuánto te toca pagar?</h1>
+<p class="sub">Toca tu nombre y verás tu ticket. Todo se le paga a Alvin.</p>
+<div class="chips" id="chips"></div>
+
+<style>
+.ticket{background:var(--paper);border-radius:4px;padding:26px clamp(18px,4vw,34px) 30px;box-shadow:0 18px 40px rgba(0,0,0,.28);position:relative;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:15px}
+.ticket::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:radial-gradient(circle at 10px 0,transparent 0 8px,var(--paper) 8.5px) 0 0/20px 10px repeat-x}
+.th{text-align:center;border-bottom:2px dashed var(--line);padding-bottom:14px;margin-bottom:10px}
+.th b{display:block;font-family:Archivo,sans-serif;font-weight:900;font-size:clamp(26px,6vw,36px);line-height:1.05}
+.th span{color:var(--mute);font-size:13px}
+.sec{margin:14px 0 4px;font-weight:600;color:var(--red);font-size:13px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dotted var(--line)}
+.row .d small{display:block;color:var(--mute);font-size:13px}
+.row .a{white-space:nowrap;font-weight:600}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px dashed var(--line);margin-top:14px;padding-top:14px}
+.tot b{font-family:Archivo,sans-serif;font-weight:900;font-size:clamp(34px,9vw,52px);color:var(--red);white-space:nowrap}
+.pend{margin-top:16px;padding:10px 12px;border:1.5px dashed var(--red);border-radius:4px;font-size:13px;color:var(--ink)}
+.empty{text-align:center;color:var(--mute);padding:30px 0}
+</style>
+<div class="ticket" id="ticket"><p class="empty">Elige tu nombre arriba ☝</p></div>
+
+<style>
+.all{margin-top:40px;background:var(--paper);border-radius:4px;padding:22px clamp(16px,4vw,30px)}
+.all h2{font-weight:900;font-size:22px;margin:0 0 4px}
+.all p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.2em;align-items:center;gap:10px;padding:5px 0;width:100%;background:none;border:0;color:inherit;text-align:left;min-height:36px}
+.bar i{display:block;height:12px;background:var(--red);border-radius:2px}
+.bar span:last-child{text-align:right;font-family:"IBM Plex Mono",monospace;font-weight:600;white-space:nowrap}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:2px dashed var(--line);font-family:"IBM Plex Mono",monospace;font-size:14px}
+.copy{min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:700}
+</style>
+<section class="all">
+<h2>Todos</h2>
+<p>Toca un nombre para ver su ticket.</p>
+<div id="bars"></div>
+<div class="foot"><span id="sum"></span><button class="copy" id="copy">Copiar resumen</button></div>
+</section>
+</div>
+
+<script>
+{
+const P=[["alvin","Alvin"],["sara","Sara"],["carla","Carla"],["crespo","Crespo"],["celia","Celia"],["ivan","Iván"],["irene","Irene"],["rubia","Rubia"],["diego","Diego"],["pitu","Pitu"],["samu","Samu"],["luciac","Lucía Crespo"],["luciaj","Lucía Jimeno"],["ari","Ari"],["guille","Guille"],["vermu","Vermu"],["mara","Mara"],["candela","Candela"]];
+const ALL=P.map(p=>p[0]);
+const G=[
+ {s:"Chino · primer día",d:"2 bolsas (2,50 € c/u)",t:5,w:["luciaj","mara","ari","diego","samu","pitu","luciac","ivan","crespo"]},
+ {s:"Chino · primer día",d:"Ron Negrita + 2 mezclas",t:16.5,w:["pitu","luciac"]},
+ {s:"Chino · primer día",d:"2 Barceló, 2 Coca-Cola y 1 limón",t:40.5,w:{alvin:.4,ivan:.4,crespo:.2},n:"40 % Alvin, 40 % Iván, 20 % Crespo"},
+ {s:"Dia · 5 dic",d:"Ron Barceló (2 botellas)",t:30.98,w:["crespo","ivan","alvin","sara"]},
+ {s:"Dia · 5 dic",d:"2 Fanta limón",t:3.98,w:["sara","alvin"]},
+ {s:"Dia · 5 dic",d:"2 Coca-Cola",t:4.78,w:["ivan","crespo"]},
+ {s:"Dia · 5 dic",d:"6 Monster Ultra Zero",t:11.34,w:["carla","alvin","sara","luciaj"]},
+ {s:"Dia · 5 dic",d:"Brugal + 2 Fanta naranja",t:17.73,w:["guille","vermu"]},
+ {s:"Dia · 5 dic",d:"Vodka",t:7.49,w:["luciaj","ari","mara"]},
+ {s:"Dia · 5 dic",d:"1 Fanta limón",t:1.99,w:["ari","luciaj"]},
+ {s:"Dia · 5 dic",d:"1 Fanta naranja",t:1.99,w:["mara"]},
+ {s:"Dia · 5 dic",d:"Ron Negrita",t:6.79,w:["pitu","luciac"]},
+ {s:"Dia · 5 dic",d:"2 Monster Mango Loco + 1 Fanta naranja",t:5.77,w:["diego","samu"]},
+ {s:"Dia · 5 dic",d:"Picoteo, hielo y bolsas",t:34.83,w:ALL}
+];
+const PEND="Cerveza Mahou (29,25 €): falta decidir entre quiénes va. Se sumará cuando se sepa.";
+const name=id=>P.find(p=>p[0]===id)[1];
+const eur=x=>x.toFixed(2).replace(".",",")+" €";
+const share=(g,id)=>{if(Array.isArray(g.w))return g.w.includes(id)?g.t/g.w.length:0;return(g.w[id]||0)*g.t};
+const who=g=>Array.isArray(g.w)?(g.w.length===18?"entre los 18":g.w.length===1?"solo tú":"entre "+g.w.length+": "+g.w.map(name).join(", ")):g.n;
+const tot=id=>G.reduce((a,g)=>a+share(g,id),0);
+const T=Object.fromEntries(ALL.map(id=>[id,Math.round(tot(id)*100)/100]));
+const chips=document.getElementById("chips"),ticket=document.getElementById("ticket"),bars=document.getElementById("bars");
+chips.innerHTML=P.map(([id,n])=>`<button class="chip" data-id="${id}" aria-pressed="false">${n}</button>`).join("");
+const sorted=[...ALL].sort((a,b)=>T[b]-T[a]),max=T[sorted[0]];
+bars.innerHTML=sorted.map(id=>`<button class="bar" data-id="${id}"><span>${name(id)}</span><i style="width:${T[id]/max*100}%"></i><span>${eur(T[id])}</span></button>`).join("");
+const S=ALL.reduce((a,id)=>a+T[id],0);
+document.getElementById("sum").textContent="Repartido: "+eur(S)+" · falta la cerveza";
+function show(id){
+ if(!T[id]&&T[id]!==0){ticket.innerHTML='<p class="empty">Elige tu nombre arriba ☝</p>';return}
+ for(const c of chips.children)c.setAttribute("aria-pressed",c.dataset.id===id);
+ let h=`<div class="th"><b>${name(id)}</b><span>Cuentas del finde · se le paga a Alvin</span></div>`,last="";
+ for(const g of G){const v=share(g,id);if(!v)continue;if(g.s!==last){h+=`<div class="sec">${g.s}</div>`;last=g.s}
+  h+=`<div class="row"><span class="d">${g.d}<small>${eur(g.t)} · ${who(g)}</small></span><span class="a">${eur(v)}</span></div>`}
+ h+=`<div class="tot"><span>TOTAL</span><b>${eur(T[id])}</b></div><div class="pend">${PEND}</div>`;
+ ticket.innerHTML=h;
+}
+function route(){const id=location.hash.slice(1);show(ALL.includes(id)?id:null)}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;location.hash=b.dataset.id;ticket.scrollIntoView({behavior:"smooth",block:"start"})});
+window.addEventListener("hashchange",route);route();
+document.getElementById("copy").addEventListener("click",async e=>{
+ const txt="Cuentas del finde (se le paga a Alvin):\n"+sorted.map(id=>`${name(id)}: ${eur(T[id])}`).join("\n")+"\n\nFalta sumar la cerveza (29,25 €).";
+ try{await navigator.clipboard.writeText(txt);e.target.textContent="¡Copiado!"}catch(_){e.target.textContent="No se pudo copiar"}
+ setTimeout(()=>e.target.textContent="Copiar resumen",1800);
+});
+}
+</script>
+</body>
+</html>
